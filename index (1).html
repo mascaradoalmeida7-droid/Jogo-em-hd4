@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pong HD - Minimalista</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: white;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+        canvas {
+            border: 4px solid #fff;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            background-color: #000;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // Configuração de "HD" (Resolução Interna)
+    canvas.width = 800;
+    canvas.height = 500;
+
+    // Variáveis do Jogo
+    const paddleWidth = 10, paddleHeight = 100;
+    let playerY = (canvas.height - paddleHeight) / 2;
+    let computerY = (canvas.height - paddleHeight) / 2;
+    let ballX = canvas.width / 2, ballY = canvas.height / 2;
+    let ballSpeedX = 5, ballSpeedY = 5;
+    let playerScore = 0, computerScore = 0;
+
+    // Controle do Jogador
+    canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        playerY = e.clientY - rect.top - paddleHeight / 2;
+    });
+
+    function update() {
+        // Movimento da bola
+        ballX += ballSpeedX;
+        ballY += ballSpeedY;
+
+        // Colisão com teto e chão
+        if (ballY <= 0 || ballY >= canvas.height) ballSpeedY = -ballSpeedY;
+
+        // Colisão com Jogador (Esquerda)
+        if (ballX <= paddleWidth) {
+            if (ballY > playerY && ballY < playerY + paddleHeight) {
+                ballSpeedX = -ballSpeedX;
+                // Efeito de ângulo baseado em onde bateu no paddle
+                let deltaY = ballY - (playerY + paddleHeight / 2);
+                ballSpeedY = deltaY * 0.3;
+            } else if (ballX < 0) {
+                computerScore++;
+                resetBall();
+            }
+        }
+
+        // Inteligência Artificial (Direita)
+        if (computerY + paddleHeight / 2 < ballY - 35) computerY += 6;
+        else if (computerY + paddleHeight / 2 > ballY + 35) computerY -= 6;
+
+        // Colisão com Computador
+        if (ballX >= canvas.width - paddleWidth) {
+            if (ballY > computerY && ballY < computerY + paddleHeight) {
+                ballSpeedX = -ballSpeedX;
+                let deltaY = ballY - (computerY + paddleHeight / 2);
+                ballSpeedY = deltaY * 0.3;
+            } else if (ballX > canvas.width) {
+                playerScore++;
+                resetBall();
+            }
+        }
+    }
+
+    function resetBall() {
+        ballX = canvas.width / 2;
+        ballY = canvas.height / 2;
+        ballSpeedX = -ballSpeedX;
+        ballSpeedY = 4;
+    }
+
+    function draw() {
+        // Limpar tela
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Desenhar linha central
+        ctx.strokeStyle = "#555";
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        ctx.moveTo(canvas.width / 2, 0);
+        ctx.lineTo(canvas.width / 2, canvas.height);
+        ctx.stroke();
+
+        // Desenhar Paddles
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, playerY, paddleWidth, paddleHeight); // Jogador
+        ctx.fillRect(canvas.width - paddleWidth, computerY, paddleWidth, paddleHeight); // PC
+
+        // Desenhar Bola
+        ctx.beginPath();
+        ctx.arc(ballX, ballY, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Placar
+        ctx.font = "30px Arial";
+        ctx.fillText(playerScore, canvas.width / 4, 50);
+        ctx.fillText(computerScore, 3 * canvas.width / 4, 50);
+    }
+
+    function loop() {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    loop();
+</script>
+</body>
+</html>
